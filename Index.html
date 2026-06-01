@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GuruDigital - Personal JAMstack</title>
+    <meta name="description" content="Web Personal JAMstack Modern dengan Google Sheets CMS">
+    
+    <!-- PWA Manifest Link -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#1A365D">
+
+    <!-- Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Marked.js Library (Markdown Parser) -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+    <style>
+        /* --- CSS VARIABLES & RESET --- */
+        :root {
+            --primary: #1A365D;   /* Navy */
+            --bg: #F7FAFC;        /* Off-white */
+            --accent: #D69E2E;    /* Amber */
+            --text-main: #2D3748;
+            --text-muted: #718096;
+            --white: #FFFFFF;
+            --border: #E2E8F0;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            --radius: 12px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg);
+            color: var(--text-main);
+            line-height: 1.6;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        a { text-decoration: none; color: inherit; transition: color 0.2s; }
+        ul { list-style: none; }
+
+        /* --- LAYOUT & NAVIGATION --- */
+        header {
+            background-color: var(--white);
+            box-shadow: var(--shadow);
+            position: sticky;
+            top: 0;
+            z-index: 50;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 0 1.5rem;
+        }
+
+        nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            height: 70px;
+        }
+
+        .brand {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .brand span { color: var(--accent); }
+
+        .nav-menu { display: flex; gap: 1.5rem; }
+        
+        .nav-item {
+            cursor: pointer;
+            font-weight: 500;
+            color: var(--text-muted);
+            padding: 0.5rem 0;
+            position: relative;
+        }
+
+        .nav-item:hover, .nav-item.active { color: var(--primary); }
+        
+        .nav-item.active::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background-color: var(--accent);
+        }
+
+        /* Mobile Toggle */
+        .menu-toggle { display: none; cursor: pointer; font-size: 1.5rem; }
+
+        /* --- MAIN CONTENT --- */
+        main { flex: 1; padding: 3rem 0; }
+
+        section { display: none; animation: fadeIn 0.4s ease; }
+        section.active { display: block; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        h1 { font-size: 2.5rem; color: var(--primary); margin-bottom: 1rem; }
+        h2 { font-size: 2rem; color: var(--primary); margin-bottom: 1.5rem; border-bottom: 2px solid var(--accent); display: inline-block; padding-bottom: 0.25rem; }
+        p { margin-bottom: 1rem; color: var(--text-muted); }
+
+        /* --- COMPONENTS --- */
+        .btn {
+            display: inline-block;
+            background-color: var(--primary);
+            color: var(--white);
+            padding: 0.75rem 1.5rem;
+            border-radius: var(--radius);
+            font-weight: 600;
+            transition: opacity 0.2s;
+            border: none;
+            cursor: pointer;
+        }
+        .btn:hover { opacity: 0.9; }
+
+        .card {
+            background: var(--white);
+            padding: 2rem;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            margin-bottom: 1.5rem;
+            border-top: 4px solid var(--accent);
+        }
+
+        /* --- SECTION: ARTIKEL (GRID) --- */
+        .posts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+        }
+
+        .post-card {
+            background: var(--white);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .post-content { padding: 1.5rem; flex: 1; }
+        .post-content h3 { color: var(--primary); margin-bottom: 0.5rem; }
+        
+        /* Markdown Styles */
+        .markdown-body h1, .markdown-body h2 { font-size: 1.25rem; margin-top: 1rem; border: none; }
+        .markdown-body ul { list-style: disc; padding-left: 1.5rem; margin-bottom: 1rem; }
+        .markdown-body a { color: var(--accent); text-decoration: underline; }
+        .markdown-body img { max-width: 100%; height: auto; border-radius: 8px; margin: 1rem 0; }
+        .markdown-body code { background: #EDF2F7; padding: 0.2rem 0.4rem; border-radius: 4px; font-family: monospace; font-size: 0.9em; }
+
+        /* --- SECTION: GUIDE (TABLE) --- */
+        .guide-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: var(--white);
+            border-radius: var(--radius);
+            overflow: hidden;
+            box-shadow: var(--shadow);
+        }
+        .guide-table th, .guide-table td {
+            padding: 1rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+        .guide-table th { background-color: var(--primary); color: var(--white); font-weight: 600; }
+        .guide-table tr:last-child td { border-bottom: none; }
+        .code-snippet { background: #2D3748; color: #48BB78; padding: 0.5rem; border-radius: 6px; font-family: monospace; display: inline-block; }
+
+        /* --- SECTION: LINKS --- */
+        .link-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        .link-item {
+            background: var(--white);
+            padding: 1.25rem 2rem;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 600;
+            color: var(--primary);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .link-item:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            color: var(--accent);
+        }
+
+        /* --- FOOTER --- */
+        footer {
+            background: var(--white);
+            text-align: center;
+            padding: 2rem;
+            color: var(--text-muted);
+            border-top: 1px solid var(--border);
+            font-size: 0.9rem;
+        }
+
+        /* --- RESPONSIVE --- */
+        @media (max-width: 768px) {
+            .nav-menu {
+                display: none;
+                flex-direction: column;
+                position: absolute;
+                top: 70px;
+                left: 0;
+                width: 100%;
+                background: var(--white);
+                padding: 1rem;
+                box-shadow: var(--shadow);
+                border-top: 1px solid var(--border);
+            }
+            .nav-menu.show { display: flex; }
+            .menu-toggle { display: block; }
+        }
+
+        .loader { text-align: center; color: var(--accent); font-weight: bold; margin-top: 2rem; }
+    </style>
+</head>
+<body>
+
+    <!-- Header -->
+    <header>
+        <div class="container">
+            <nav>
+                <div class="brand" onclick="switchTab('home')">
+                    GuruDigital<span>.</span>
+                </div>
+                <div class="menu-toggle" onclick="toggleMenu()">☰</div>
+                <ul class="nav-menu" id="navMenu">
+                    <li class="nav-item active" onclick="switchTab('home')">Beranda</li>
+                    <li class="nav-item" onclick="switchTab('profil')">Profil</li>
+                    <li class="nav-item" onclick="switchTab('portofolio')">Portofolio</li>
+                    <li class="nav-item" onclick="switchTab('artikel')">Artikel</li>
+                    <li class="nav-item" onclick="switchTab('link')">Link Eksternal</li>
+                    <li class="nav-item" onclick="switchTab('guide')">Guide</li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="container">
+        
+        <!-- Section: Beranda -->
+        <section id="home" class="active">
+            <div style="text-align: center; padding: 2rem 0;">
+                <h1>Halo, Saya GuruDigital</h1>
+                <p style="font-size: 1.2rem; max-width: 600px; margin: 0 auto 2rem;">
+                    Membangun pengalaman web modern, cepat, dan minimalis dengan teknologi JAMstack.
+                </p>
+                <button class="btn" onclick="switchTab('artikel')">Baca Artikel</button>
+            </div>
+            <div class="card">
+                <h2>Tentang Proyek Ini</h2>
+                <p>Ini adalah contoh implementasi website statis yang mengambil konten dinamis dari Google Sheets. 
+                   Tanpa database server yang berat, website ini sangat cepat dan mudah dikelola.</p>
+            </div>
+        </section>
+
+        <!-- Section: Profil -->
+        <section id="profil">
+            <h2>Profil Saya</h2>
+            <div class="card">
+                <p><strong>Nama:</strong> Guru Digital</p>
+                <p><strong>Role:</strong> Web Developer & Content Creator</p>
+                <p><strong>Lokasi:</strong> Indonesia</p>
+                <hr style="margin: 1rem 0; border: 0; border-top: 1px solid var(--border);">
+                <p>Saya berfokus pada pengembangan front-end modern dan arsitektur JAMstack. Saya percaya bahwa kesederhanaan adalah bentuk kecanggihan tertinggi.</p>
+            </div>
+        </section>
+
+        <!-- Section: Portofolio -->
+        <section id="portofolio">
+            <h2>Portofolio</h2>
+            <div class="posts-grid">
+                <div class="post-card">
+                    <img src="https://picsum.photos/seed/web1/400/200" alt="Project 1" style="width:100%; height:200px; object-fit:cover;">
+                    <div class="post-content">
+                        <h3>E-Commerce Dashboard</h3>
+                        <p>Dashboard admin untuk manajemen toko online dengan analitik realtime.</p>
+                    </div>
+                </div>
+                <div class="post-card">
+                    <img src="https://picsum.photos/seed/web2/400/200" alt="Project 2" style="width:100%; height:200px; object-fit:cover;">
+                    <div class="post-content">
+                        <h3>Personal Blog Theme</h3>
+                        <p>Tema blog minimalis yang dioptimalkan untuk SEO dan kecepatan.</p>
+                    </div>
+                </div>
+                <div class="post-card">
+                    <img src="https://picsum.photos/seed/web3/400/200" alt="Project 3" style="width:100%; height:200px; object-fit:cover;">
+                    <div class="post-content">
+                        <h3>Task Management App</h3>
+                        <p>Aplikasi produktivitas sederhana berbasis PWA.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section: Artikel (Google Sheet Data) -->
+        <section id="artikel">
+            <h2>Artikel Terbaru</h2>
+            <p>Konten di bawah ini diambil langsung dari Google Spreadsheet.</p>
+            <div id="posts-container" class="posts-grid">
+                <div class="loader">Memuat data...</div>
+            </div>
+        </section>
+
+        <!-- Section: Link Eksternal -->
+        <section id="link">
+            <h2>Tautan Penting</h2>
+            <div class="link-list">
+                <a href="#" class="link-item">
+                    <span>GitHub</span>
+                    <span>&nearr;</span>
+                </a>
+                <a href="#" class="link-item">
+                    <span>LinkedIn</span>
+                    <span>&nearr;</span>
+                </a>
+                <a href="#" class="link-item">
+                    <span>Twitter / X</span>
+                    <span>&nearr;</span>
+                </a>
+                <a href="#" class="link-item">
+                    <span>Instagram</span>
+                    <span>&nearr;</span>
+                </a>
+            </div>
+        </section>
+
+        <!-- Section: Guide -->
+        <section id="guide">
+            <h2>Panduan Penulisan Markdown</h2>
+            <p>Gunakan format berikut di kolom <strong>KontenMarkdown</strong> pada Google Sheet Anda.</p>
+            <br>
+            <table class="guide-table">
+                <thead>
+                    <tr>
+                        <th>Elemen</th>
+                        <th>Sintaks Markdown</th>
+                        <th>Contoh Hasil</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Heading 1</strong></td>
+                        <td><code class="code-snippet"># Judul Besar</code></td>
+                        <td><h1 style="margin:0; font-size:1.2rem;">Judul Besar</h1></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Heading 2</strong></td>
+                        <td><code class="code-snippet">## Judul Sedang</code></td>
+                        <td><h2 style="margin:0; font-size:1rem;">Judul Sedang</h2></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Bold (Tebal)</strong></td>
+                        <td><code class="code-snippet">**Teks Tebal**</code></td>
+                        <td><strong>Teks Tebal</strong></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Italic (Miring)</strong></td>
+                        <td><code class="code-snippet">*Teks Miring*</code></td>
+                        <td><em>Teks Miring</em></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Link</strong></td>
+                        <td><code class="code-snippet">[Google](https://google.com)</code></td>
+                        <td><a href="#">Google</a></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Gambar</strong></td>
+                        <td><code class="code-snippet">![](url_gambar.jpg)</code></td>
+                        <td><small>(Gambar muncul)</small></td>
+                    </tr>
+                    <tr>
+                        <td><strong>List (Point)</strong></td>
+                        <td><code class="code-snippet">- Item 1</code></td>
+                        <td><ul style="margin:0; padding-left:1.2rem;"><li>Item 1</li></ul></td>
+                    </tr>
+                </tbody>
+            </table>
+        </section>
+
+    </main>
+
+    <footer>
+        <p>&copy; 2023 GuruDigital. Dibuat dengan JAMstack & Vanilla JS.</p>
+    </footer>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        // --- 1. KONFIGURASI GOOGLE SHEET ---
+        // Ganti URL di bawah ini dengan URL CSV publik Google Sheet Anda.
+        // Cara publish: File > Share > Publish to web > Select Sheet > Comma-separated values (.csv) > Publish
+        // Pastikan kolom pertama header mengandung kata "Judul" dan kolom kedua "KontenMarkdown" (atau sesuaikan logika parse di bawah)
+        const SHEET_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vR4k1XeZ5hLp9yTqXExamplePublicKey/pub?output=csv'; 
+
+        // --- 2. NAVIGASI ---
+        function switchTab(tabId) {
+            // Hide all sections
+            document.querySelectorAll('section').forEach(sec => sec.classList.remove('active'));
+            // Show target section
+            document.getElementById(tabId).classList.add('active');
+
+            // Update Nav Active State
+            document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+            // Find the nav item that calls this function (simple check)
+            const navItems = document.querySelectorAll('.nav-item');
+            for (let item of navItems) {
+                if(item.getAttribute('onclick').includes(tabId)) {
+                    item.classList.add('active');
+                }
+            }
+
+            // Close mobile menu if open
+            document.getElementById('navMenu').classList.remove('show');
+
+            // Load data if Artikel tab is clicked
+            if(tabId === 'artikel') {
+                loadPosts();
+            }
+        }
+
+        function toggleMenu() {
+            document.getElementById('navMenu').classList.toggle('show');
+        }
+
+        // --- 3. FETCH & PARSE LOGIC ---
+        let isLoaded = false;
+
+        async function loadPosts() {
+            if (isLoaded) return; // Jangan fetch ulang jika sudah
+
+            const container = document.getElementById('posts-container');
+            
+            try {
+                // Fetch CSV
+                const response = await fetch(SHEET_CSV_URL);
+                if(!response.ok) throw new Error("Gagal mengambil data");
+                const csvText = await response.text();
+                
+                // Parse CSV
+                const data = parseCSV(csvText);
+                
+                // Render
+                renderPosts(data);
+                isLoaded = true;
+
+            } catch (error) {
+                container.innerHTML = `<div style="color:red; padding:1rem; text-align:center;">
+                    Gagal memuat artikel.<br>
+                    <small>Pastikan URL CSV benar dan file diakses via HTTPS/Localhost.</small>
+                </div>`;
+                console.error(error);
+            }
+        }
+
+        // Fungsi Parsing CSV Sederhana
+        function parseCSV(text) {
+            const lines = text.split('\n').filter(line => line.trim() !== '');
+            if (lines.length < 2) return [];
+
+            const headers = lines[0].split(',').map(h => h.trim());
+            
+            // Cari index kolom berdasarkan nama header (Case Insensitive)
+            const titleIdx = headers.findIndex(h => h.toLowerCase().includes('judul'));
+            const contentIdx = headers.findIndex(h => h.toLowerCase().includes('konten') || h.toLowerCase().includes('markdown'));
+            
+            // Default index jika tidak ditemukan
+            const tIdx = titleIdx > -1 ? titleIdx : 0;
+            const cIdx = contentIdx > -1 ? contentIdx : 1;
+
+            const posts = [];
+
+            for (let i = 1; i < lines.length; i++) {
+                // Split sederhana. Perhatikan: ini akan error jika ada koma di dalam konten.
+                // Untuk production, gunakan library parser CSV yang lebih robust.
+                const row = lines[i].split(','); 
+                
+                if (row.length > 1) {
+                    posts.push({
+                        title: row[tIdx].trim(),
+                        content: row[cIdx].trim()
+                    });
+                }
+            }
+            return posts;
+        }
+
+        function renderPosts(posts) {
+            const container = document.getElementById('posts-container');
+            container.innerHTML = '';
+
+            if(posts.length === 0) {
+                container.innerHTML = '<p>Tidak ada artikel ditemukan.</p>';
+                return;
+            }
+
+            posts.forEach(post => {
+                // Gunakan marked.js untuk convert Markdown -> HTML
+                const htmlContent = marked.parse(post.content);
+
+                const card = document.createElement('div');
+                card.className = 'post-card';
+                card.innerHTML = `
+                    <div class="post-content">
+                        <h3>${post.title}</h3>
+                        <div class="markdown-body">
+                            ${htmlContent}
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        // --- 4. SERVICE WORKER REGISTRATION ---
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('sw.js')
+                    .then(reg => console.log('Service Worker terdaftar! Scope:', reg.scope))
+                    .catch(err => console.log('Service Worker gagal:', err));
+            });
+        }
+    </script>
+</body>
+</html>
